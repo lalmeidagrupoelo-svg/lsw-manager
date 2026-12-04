@@ -26,4 +26,8 @@ export const api = {
   pagamentos: mes => pedir('GET', `pagamentos?mes=${mes}`),
   marcar: dados => pedir('PUT', 'pagamentos', dados),
   importar: (mes, contas) => pedir('POST', 'importar', { mes, contas }),
+  bancos: () => pedir('GET', 'bancos'),
+  ligarBanco: (item_id, apelido) => pedir('POST', 'bancos', { item_id, apelido }),
+  desligarBanco: item_id => pedir('DELETE', `bancos?item_id=${encodeURIComponent(item_id)}`),
+  lancamentos: mes => pedir('GET', `lancamentos?mes=${mes}`),
 };

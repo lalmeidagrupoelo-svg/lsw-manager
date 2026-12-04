@@ -102,3 +102,19 @@ test('validação', () => {
   assert.match(validarConta({ nome: 'X', valor: 1, mes_inicio: '2026-12', dia_vencimento: 40 }).erro, /Dia/);
   assert.equal(validarConta({ nome: 'X', valor: 1, mes_inicio: '2026-12', parcelas: 3 }).conta.parcelas, null);
 });
+
+test('sugestão de pagamento pelo extrato', async () => {
+  const { sugerirPagamentos } = await import('../js/regras.js');
+  const itens = itensDoMes([
+    { id: 1, tipo: 'despesa', nome: 'Água', valor: 85, recorrencia: 'mensal', mes_inicio: '2026-12', dia_vencimento: 10 },
+    { id: 2, tipo: 'despesa', nome: 'Academia', valor: 100, recorrencia: 'mensal', mes_inicio: '2026-12', dia_vencimento: 5 },
+    { id: 3, tipo: 'despesa', nome: 'Energia', valor: 150, recorrencia: 'mensal', mes_inicio: '2026-12', dia_vencimento: 15 },
+  ], [{ conta_id: 3, pago: true }], '2026-12', new Date(2026, 11, 4));
+  const s = sugerirPagamentos(itens, [
+    { id: 'a', tipo: 'DEBIT', valor: 86.4, descricao: 'PAG BOLETO SANEAMENTO' },
+    { id: 'b', tipo: 'CREDIT', valor: 100, descricao: 'PIX RECEBIDO' },
+    { id: 'c', tipo: 'DEBIT', valor: 99, descricao: 'ACADEMIA FIT' },
+    { id: 'd', tipo: 'DEBIT', valor: 150, descricao: 'ENERGIA' },
+  ]);
+  assert.deepEqual(s.map(x => [x.contaId, x.lancamento.id, x.motivo]), [[2, 'c', 'valor e nome'], [1, 'a', 'valor parecido']]);
+});

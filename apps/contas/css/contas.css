@@ -110,6 +110,14 @@ input[type="checkbox"] { width: auto; accent-color: var(--accent); }
 .info h2 { margin: 0 0 8px; font: 700 var(--fs-16) var(--f-titulo); }
 .info p { margin: 0 0 8px; font-size: var(--fs-13); color: var(--text-2); }
 
+.passos { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: var(--fs-13); color: var(--text-2); }
+.linha-form { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.linha-form input { flex: 1 1 220px; width: auto; }
+.subtitulo { font: 700 var(--fs-16) var(--f-titulo); margin: 18px 0 6px; }
+.info .tabela { margin: 8px 0; }
+.tabela tr.linha-sugestao td { background: var(--ok-bg); }
+#bancos-passos { margin-bottom: 12px; }
+
 /* ---------- janela da conta ---------- */
 .janela { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); padding: 0; width: min(640px, 96vw); }
 .janela::backdrop { background: color-mix(in srgb, var(--bg) 75%, transparent); }

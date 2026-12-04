@@ -63,6 +63,12 @@ create table if not exists pagamentos (
   atualizado_por int references usuarios(id),
   atualizado_em timestamptz not null default now(),
   primary key (conta_id, competencia)
+);
+create table if not exists conexoes_banco (
+  item_id text primary key,
+  apelido text,
+  criado_por int references usuarios(id),
+  criado_em timestamptz not null default now()
 );`;
 
 export async function consulta(texto, parametros = []) {

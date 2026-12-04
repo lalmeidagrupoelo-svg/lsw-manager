@@ -51,7 +51,7 @@
       <button type="button" class="aba" data-aba="contas">Contas</button>
       <button type="button" class="aba" data-aba="projecao">Próximos meses</button>
       <button type="button" class="aba" data-aba="importar">Importar lista</button>
-      <button type="button" class="aba" data-aba="debitos">Débitos e bancos</button>
+      <button type="button" class="aba" data-aba="debitos">Bancos e débitos</button>
     </nav>
     <div class="topo-acoes">
       <select id="tema" aria-label="Tema">
@@ -128,24 +128,38 @@
     <div id="imp-resultado"></div>
   </section>
 
-  <!-- 7. DÉBITOS E BANCOS -->
+  <!-- 7. BANCOS (Open Finance via MeuPluggy) E DÉBITOS NO CPF -->
   <section class="secao" data-secao="debitos" hidden>
-    <div class="barra-mes"><h1>Débitos no CPF e contas de banco</h1></div>
+    <div class="barra-mes"><h1>Bancos e débitos</h1><button class="btn" type="button" id="bancos-atualizar">Atualizar</button></div>
+    <div id="bancos-passos" class="info" hidden>
+      <h2>Ligar seus bancos (uma vez só)</h2>
+      <ol class="passos">
+        <li>Crie sua conta em <a href="https://meu.pluggy.ai" target="_blank" rel="noopener">meu.pluggy.ai</a> e conecte seus bancos pelo Open Finance (o consentimento é dado no app do próprio banco).</li>
+        <li>Crie uma conta de desenvolvedor em <a href="https://dashboard.pluggy.ai" target="_blank" rel="noopener">dashboard.pluggy.ai</a>, inclua o conector <b>MeuPluggy</b> e crie uma aplicação de desenvolvimento.</li>
+        <li>Na Vercel (projeto lsw-contas › Settings › Environment Variables), cadastre <code>PLUGGY_CLIENT_ID</code> e <code>PLUGGY_CLIENT_SECRET</code> da aplicação e faça um novo deploy.</li>
+        <li>No Demo da Pluggy, autorize o MeuPluggy (uma vez por banco) e cole aqui embaixo o código de cada conexão (item id).</li>
+      </ol>
+    </div>
+    <form id="form-banco" class="linha-form">
+      <input name="item_id" placeholder="Código da conexão (item id)" required>
+      <input name="apelido" placeholder="Apelido (ex.: Nubank do Leandro)" maxlength="60">
+      <button class="btn primario" type="submit">Ligar conexão</button>
+    </form>
+    <div id="bancos-lista" class="grade-info"></div>
+    <h2 class="subtitulo">Lançamentos de <span id="lanc-mes"></span></h2>
+    <p class="dica">Saídas que parecem pagar uma conta aparecem marcadas. Confira e clique em <b>Marcar paga</b>.</p>
+    <div id="lanc-lista"></div>
+
     <div class="grade-info">
       <article class="info">
         <h2>Dívidas e empréstimos no seu CPF</h2>
-        <p><b>Registrato (Banco Central), grátis.</b> Mostra empréstimos, financiamentos, cartões, contas abertas e chaves Pix em seu nome, em todos os bancos. Entra com a conta gov.br (nível prata ou ouro).</p>
+        <p><b>Registrato (Banco Central), grátis.</b> Mostra empréstimos, financiamentos, cartões, contas e chaves Pix em seu nome, em todos os bancos. Entra com a conta gov.br (prata ou ouro).</p>
         <p><a href="https://www.gov.br/pt-br/servicos/obter-relatorio-do-sistema-de-informacoes-de-credito-scr" target="_blank" rel="noopener">Abrir o Registrato</a></p>
-        <p><b>Serasa, grátis.</b> Dívidas negativadas e acordos. Não tem API para pessoa física.</p>
+        <p><b>Serasa, grátis.</b> Dívidas negativadas e acordos.</p>
       </article>
       <article class="info">
         <h2>IPVA, multas e licenciamento</h2>
         <p>No site da Secretaria da Fazenda ou do Detran do seu estado, pela placa e Renavam. Lá aparecem as opções de parcelamento do IPVA.</p>
-      </article>
-      <article class="info">
-        <h2>Ligar os bancos (Open Finance)</h2>
-        <p>Proposta, ainda não ligado: o <b>MeuPluggy</b> é gratuito e conecta seus bancos pelo Open Finance oficial. Depois, uma chave de desenvolvedor da Pluggy deixa este app ler saldos e lançamentos para marcar contas como pagas sozinho.</p>
-        <p class="dica">Só será ligado com a sua aprovação. Nenhuma senha de banco passa por aqui.</p>
       </article>
     </div>
   </section>

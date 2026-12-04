@@ -229,3 +229,35 @@ export function validarConta(e) {
   if (c.observacao && c.observacao.length > 500) return { erro: 'Observação muito longa.' };
   return { conta: c };
 }
+
+/* ---------------- 6. lançamentos do banco que parecem pagar uma conta ---------------- */
+const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * Para cada conta ainda não paga do mês, procura um lançamento de saída (DEBIT) com valor parecido
+ * (até 3% ou R$ 2 de diferença); o nome da conta ou da instituição no texto desempata.
+ * Devolve [{ contaId, lancamento, motivo }] — só sugestão: quem confirma é a pessoa.
+ */
+export function sugerirPagamentos(itens, lancamentos) {
+  const usados = new Set();
+  const sugestoes = [];
+  const saidas = (lancamentos || []).filter(l => l.tipo === 'DEBIT');
+  for (const i of itens) {
+    if (i.conta.tipo === 'receita' || i.situacao === 'pago') continue;
+    const nomes = [i.conta.nome, i.conta.instituicao].filter(n => n && n.length >= 3).map(semAcento);
+    let melhor = null;
+    for (const l of saidas) {
+      if (usados.has(l.id)) continue;
+      const desc = semAcento(l.descricao);
+      const diff = Math.abs(l.valor - i.valorPrevisto);
+      const valorPerto = diff <= Math.max(2, i.valorPrevisto * 0.03);
+      const nomeBate = nomes.some(n => desc.includes(n));
+      const pontos = (valorPerto ? 2 : 0) + (nomeBate ? 1 : 0) - diff / 1000;
+      if ((valorPerto || nomeBate) && (!melhor || pontos > melhor.pontos)) {
+        melhor = { l, pontos, motivo: valorPerto && nomeBate ? 'valor e nome' : valorPerto ? 'valor parecido' : 'nome parecido' };
+      }
+    }
+    if (melhor && melhor.motivo !== 'nome parecido') { /* só nome não basta: exige valor parecido */ usados.add(melhor.l.id); sugestoes.push({ contaId: i.conta.id, lancamento: melhor.l, motivo: melhor.motivo }); }
+  }
+  return sugestoes;
+}

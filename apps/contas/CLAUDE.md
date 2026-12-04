@@ -28,6 +28,9 @@
 | `api/contas.js` | CRUD da configuração das contas |
 | `api/pagamentos.js` | Pago/pendente por mês, com valor pago e quem marcou |
 | `api/importar.js` | Grava a lista conferida na prévia, tudo ou nada |
+| `api/_lib/pluggy.js` | Leitura na Pluggy (Open Finance) com `PLUGGY_CLIENT_ID`/`PLUGGY_CLIENT_SECRET` |
+| `api/bancos.js` | Conexões do MeuPluggy (item id guardado em `conexoes_banco`), contas e saldos |
+| `api/lancamentos.js` | Lançamentos do mês; a tela sugere qual conta cada saída paga (`sugerirPagamentos`) |
 | `scripts/dev.js` | Servidor local (arquivos + `/api/*`) |
 | `testes/` | `regras.test.js` (sempre) e `api.test.js` (só com `TESTE_DATABASE_URL` de um Postgres **local**) |
 
@@ -44,6 +47,7 @@
 | `DATABASE_URL` | Conexão do Neon (projeto próprio, não o da vitrine) |
 | `SESSAO_SEGREDO` | Texto aleatório de 32+ caracteres que assina o cookie. Trocar = desconecta todo mundo |
 | `CONTAS_EMAILS_PERMITIDOS` | E-mails que podem entrar, separados por vírgula. Tirar um corta o acesso na hora |
+| `PLUGGY_CLIENT_ID` / `PLUGGY_CLIENT_SECRET` | Opcional: aplicação de desenvolvimento da Pluggy que lê o MeuPluggy |
 | `CONTAS_CODIGO_CONVITE` | Código para criar a senha no primeiro acesso. Depois que os dois criarem, pode apagar (desliga o primeiro acesso) |
 
 ## Como testar no computador
@@ -63,10 +67,11 @@ Add New → Project → `lsw-manager` → Root Directory `apps/contas` → prese
 
 - [ ] Preencher dia de vencimento, instituição e forma de pagamento de cada conta (pela tela Contas)
 - [ ] Cadastrar a renda como conta do tipo receita (saldo previsto)
-- [ ] Open Finance via MeuPluggy (grátis) + chave de desenvolvedor Pluggy: ler lançamentos e marcar contas pagas sozinho. **Só com aprovação.**
+- [x] Open Finance via MeuPluggy: código pronto (aprovado em 04/12/2026). Falta o Leandro criar as contas na Pluggy e cadastrar as credenciais
 - [ ] Metas de investimento (reserva de emergência, aportes mensais) a partir do saldo previsto
 - [ ] Aviso de contas vencendo (e-mail ou WhatsApp)
 
 ## Histórico
 
+- 04/12/2026 — Bancos via MeuPluggy (saldos, lançamentos, sugestão de conta paga).
 - 04/12/2026 — v1: login de 2 pessoas, contas configuráveis, pago/pendente por mês, parcelas, projeção de 12 meses, importar lista colada, página de débitos no CPF.

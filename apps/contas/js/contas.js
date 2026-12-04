@@ -6,7 +6,7 @@
    ===================================================================== */
 import { api, ErroApi } from './api.js';
 import {
-  mesDe, somarMeses, rotuloMes, formatarReal, itensDoMes, resumoMes, projecao, lerLista, contaNoMes,
+  mesDe, somarMeses, rotuloMes, formatarReal, itensDoMes, resumoMes, projecao, lerLista, contaNoMes, sugerirPagamentos,
 } from './regras.js';
 
 /* ---------------- 1. utilidades e preferências ---------------- */
@@ -121,6 +121,7 @@ function desenhar() {
   if (estado.aba === 'mes') desenharMes();
   if (estado.aba === 'contas') desenharContas();
   if (estado.aba === 'projecao') desenharProjecao();
+  if (estado.aba === 'debitos') carregarBancos().catch(() => {});
 }
 document.querySelectorAll('.aba').forEach(b => b.addEventListener('click', () => { estado.aba = b.dataset.aba; desenhar(); }));
 
@@ -345,6 +346,61 @@ $('imp-resultado').addEventListener('click', async ev => {
     estado.aba = 'mes';
     await carregarTudo();
   } catch { ev.target.disabled = false; }
+});
+
+/* ---------------- 8. Bancos (MeuPluggy) ---------------- */
+async function carregarBancos() {
+  $('lanc-mes').textContent = rotuloMes(estado.mes);
+  $('bancos-lista').innerHTML = '<p class="mudo">Carregando…</p>';
+  const b = await seguro(api.bancos());
+  $('bancos-passos').hidden = b.configurado && b.conexoes.length > 0;
+  $('form-banco').hidden = !b.configurado;
+  $('bancos-lista').innerHTML = !b.configurado
+    ? '<p class="aviso">Open Finance ainda não configurado: faltam as variáveis da Pluggy (passo 3).</p>'
+    : b.conexoes.map(c => `<article class="info">
+        <h2>${esc(c.apelido || c.instituicao || 'Conexão')} <small class="mudo">${esc(c.instituicao || '')}</small></h2>
+        ${c.erro ? `<p class="aviso">${esc(c.erro)}</p>` : `<p class="dica">Situação: ${esc(c.situacao || '')}${c.atualizado_em ? ` · atualizado ${esc(new Date(c.atualizado_em).toLocaleString('pt-BR'))}` : ''}</p>`}
+        <table class="tabela"><tbody>${c.contas.map(a => `<tr><td>${esc(a.nome)}<small class="cat">${esc(a.tipo === 'CREDIT' ? 'cartão' : 'conta')} ${esc(a.numero || '')}</small></td>
+          <td class="num">${a.tipo === 'CREDIT' ? `fatura ${R(a.saldo)}${a.disponivel != null ? `<small class="cat">disponível ${R(a.disponivel)}</small>` : ''}` : R(a.saldo)}</td></tr>`).join('')}</tbody></table>
+        <button class="btn mini perigo" type="button" data-desligar="${esc(c.item_id)}">Desligar</button>
+      </article>`).join('') || '<p class="mudo">Nenhum banco ligado ainda.</p>';
+  if (!b.configurado || !b.conexoes.length) { $('lanc-lista').innerHTML = ''; return; }
+  $('lanc-lista').innerHTML = '<p class="mudo">Buscando lançamentos…</p>';
+  const l = await seguro(api.lancamentos(estado.mes));
+  const itens = itensDoMes(estado.contas, estado.pagamentos, estado.mes);
+  const sug = new Map(sugerirPagamentos(itens, l.lancamentos).map(s => [s.lancamento.id, s]));
+  const nomeConta = id => estado.contas.find(c => c.id === id)?.nome || '';
+  $('lanc-lista').innerHTML = l.lancamentos.length ? `<div class="tabela-rolagem"><table class="tabela">
+    <thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th class="num">Valor</th><th>Parece pagar</th></tr></thead>
+    <tbody>${l.lancamentos.map(t => { const s = sug.get(t.id); return `<tr class="${s ? 'linha-sugestao' : ''}">
+      <td class="mono">${esc(t.data.split('-').reverse().slice(0, 2).join('/'))}</td>
+      <td>${esc(t.descricao)}<small class="cat">${esc(t.categoria || '')}</small></td><td>${esc(t.conta)}</td>
+      <td class="num ${t.tipo === 'DEBIT' ? 'neg' : ''}">${t.tipo === 'DEBIT' ? '−' : '+'}${R(t.valor)}</td>
+      <td>${s ? `<b>${esc(nomeConta(s.contaId))}</b> <small class="cat">${esc(s.motivo)}</small>
+        <button class="btn mini primario" type="button" data-pagar-conta="${s.contaId}" data-valor="${t.valor}" data-data="${esc(t.data)}">Marcar paga</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`
+    : '<p class="mudo">Nenhum lançamento neste mês.</p>';
+}
+$('bancos-atualizar').addEventListener('click', () => carregarBancos().catch(() => {}));
+$('form-banco').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const d = new FormData(ev.currentTarget);
+  try { await seguro(api.ligarBanco(d.get('item_id'), d.get('apelido'))); ev.currentTarget.reset(); toast('Banco ligado.', 'bom'); carregarBancos().catch(() => {}); }
+  catch { /* toast já mostrou */ }
+});
+$('bancos-lista').addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-desligar]');
+  if (!b) return;
+  try { await seguro(api.desligarBanco(b.dataset.desligar)); toast('Conexão desligada.'); carregarBancos().catch(() => {}); } catch { /* */ }
+});
+$('lanc-lista').addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-pagar-conta]');
+  if (!b) return;
+  b.disabled = true;
+  try {
+    const r = await seguro(api.marcar({ conta_id: Number(b.dataset.pagarConta), mes: estado.mes, pago: true, valor_pago: b.dataset.valor, pago_em: b.dataset.data }));
+    estado.pagamentos = estado.pagamentos.filter(p => p.conta_id !== r.pagamento.conta_id).concat(r.pagamento);
+    toast('Conta marcada como paga.', 'bom'); carregarBancos().catch(() => {});
+  } catch { b.disabled = false; }
 });
 
 /* ---------------- início ---------------- */
