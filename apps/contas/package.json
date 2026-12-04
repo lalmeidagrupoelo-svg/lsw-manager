@@ -1,0 +1,14 @@
+{
+  "name": "lsw-contas",
+  "private": true,
+  "type": "module",
+  "description": "Controle de contas da casa (privado, fora da vitrine do LSW Manager)",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "test": "node --test testes/*.test.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "engines": { "node": ">=20" }
+}

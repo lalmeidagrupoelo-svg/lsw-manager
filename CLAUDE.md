@@ -542,9 +542,11 @@ Premissas:
 - [ ] (C) F14 — painel de CSAT
 - [ ] (W) F15 — banco (Neon) e login reais
 - [ ] (W) F16 — acesso de clientes só a relatórios liberados (pensar depois)
+- [ ] Fora da vitrine — **Contas da casa** (`apps/contas/`, privado, com login): v1 em 04/12/2026; falta criar o projeto Vercel `lsw-contas` e o banco Neon próprio (detalhe em `apps/contas/CLAUDE.md`)
 
 ## 18. Histórico
 
+- 04/12/2026 — **Contas da casa** (`apps/contas/`): app privado de finanças do Leandro e da esposa, fora da vitrine e sem rewrite no Manager; login próprio, Postgres (Neon), dados reais só no banco.
 - 11/11/2026 — v1: plano criado; endereço lsw-manager.vercel.app; dados fictícios obrigatórios; conta plangrupoelo fora do projeto.
 - 13/11/2026 — Estúdio E6 entregue: Leitor de fórmulas (português, passo a passo com valores, árvore, consulta inteira).
 - 13/11/2026 — Estúdio E5 entregue: Central de funções M e DAX (janela com grupos, busca, Experimente). Preferências de tela registradas: faixa com abas, botões que abrem janelas, modo foco, tela cheia, janelas maximizáveis.
