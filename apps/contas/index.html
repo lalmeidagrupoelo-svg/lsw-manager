@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Contas da casa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="./css/tema.css">
+  <link rel="stylesheet" href="./css/contas.css">
+</head>
+<body>
+<!-- =====================================================================
+     CONTAS DA CASA (privado: fora da vitrine do LSW Manager)
+     1. Entrar / primeiro acesso   2. Topo e abas   3. Mês   4. Contas
+     5. Projeção   6. Importar lista   7. Débitos e bancos   8. Janela da conta
+     Lógica da tela: js/contas.js · regras: js/regras.js · API: js/api.js
+     ===================================================================== -->
+
+<!-- 1. ENTRAR -->
+<main id="tela-entrar" class="entrar" hidden>
+  <div class="cartao-entrar">
+    <div class="marca"><i>$</i><div>Contas da casa<small>acesso restrito</small></div></div>
+    <form id="form-entrar" autocomplete="on">
+      <label>E-mail <input type="email" name="email" autocomplete="username" required></label>
+      <label>Senha <input type="password" name="senha" autocomplete="current-password" required></label>
+      <button class="btn primario" type="submit">Entrar</button>
+      <p class="erro-form" role="alert"></p>
+    </form>
+    <button class="link" type="button" id="ir-primeiro">Primeiro acesso? Criar minha senha</button>
+    <form id="form-primeiro" hidden autocomplete="off">
+      <p class="dica">Use o e-mail autorizado e o código de convite que você recebeu.</p>
+      <label>E-mail <input type="email" name="email" autocomplete="username" required></label>
+      <label>Seu nome <input type="text" name="nome" maxlength="60" required></label>
+      <label>Nova senha (mín. 10 caracteres) <input type="password" name="senha" minlength="10" autocomplete="new-password" required></label>
+      <label>Código de convite <input type="password" name="codigo" required></label>
+      <button class="btn primario" type="submit">Criar senha e entrar</button>
+      <p class="erro-form" role="alert"></p>
+      <button class="link" type="button" id="voltar-entrar">Já tenho senha</button>
+    </form>
+  </div>
+</main>
+
+<!-- 2. APP -->
+<div id="tela-app" class="app" hidden>
+  <header class="topo">
+    <div class="marca"><i>$</i><div>Contas da casa<small id="quem"></small></div></div>
+    <nav class="abas" aria-label="Seções">
+      <button type="button" class="aba on" data-aba="mes">Mês</button>
+      <button type="button" class="aba" data-aba="contas">Contas</button>
+      <button type="button" class="aba" data-aba="projecao">Próximos meses</button>
+      <button type="button" class="aba" data-aba="importar">Importar lista</button>
+      <button type="button" class="aba" data-aba="debitos">Débitos e bancos</button>
+    </nav>
+    <div class="topo-acoes">
+      <select id="tema" aria-label="Tema">
+        <option value="automatico">Automático</option>
+        <option value="escuro">Escuro</option>
+        <option value="claro">Claro</option>
+      </select>
+      <span class="fonte-nivel" title="Tamanho da letra (1 a 15)">
+        <button type="button" id="fonte-menos" aria-label="Diminuir letra">A−</button>
+        <span id="fonte-n">8</span>
+        <button type="button" id="fonte-mais" aria-label="Aumentar letra">A+</button>
+      </span>
+      <button class="btn" type="button" id="sair">Sair</button>
+    </div>
+  </header>
+
+  <!-- 3. MÊS -->
+  <section class="secao" data-secao="mes">
+    <div class="barra-mes">
+      <button class="btn" type="button" id="mes-ant" aria-label="Mês anterior">‹</button>
+      <h1 id="mes-titulo"></h1>
+      <button class="btn" type="button" id="mes-prox" aria-label="Próximo mês">›</button>
+      <button class="btn" type="button" id="mes-hoje">Este mês</button>
+      <label class="filtro"><input type="checkbox" id="so-pendentes"> Só o que falta pagar</label>
+    </div>
+    <div class="cartoes" id="cartoes"></div>
+    <div class="aviso" id="aviso-mes" hidden></div>
+    <div class="tabela-rolagem">
+      <table class="tabela" id="tabela-mes">
+        <thead><tr><th>Venc.</th><th>Conta</th><th>Onde / como</th><th class="num">Previsto</th><th class="num">Pago</th><th>Situação</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="vazio" id="vazio-mes" hidden>Nenhuma conta neste mês. Cadastre em <b>Contas</b> ou cole sua lista em <b>Importar lista</b>.</p>
+  </section>
+
+  <!-- 4. CONTAS (configuração) -->
+  <section class="secao" data-secao="contas" hidden>
+    <div class="barra-mes">
+      <h1>Contas cadastradas</h1>
+      <button class="btn primario" type="button" id="nova-conta">+ Nova conta</button>
+      <label class="filtro"><input type="checkbox" id="mostrar-inativas"> Mostrar inativas</label>
+    </div>
+    <p class="dica">Tudo aqui é configuração: valor, dia de vencimento, banco ou instituição, forma de pagamento, recorrência e parcelas. Clique numa linha para editar.</p>
+    <div class="tabela-rolagem">
+      <table class="tabela clicavel" id="tabela-contas">
+        <thead><tr><th>Conta</th><th>Categoria</th><th class="num">Valor</th><th>Recorrência</th><th>Venc.</th><th>Instituição</th><th>Forma</th><th>Alterada</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. PROJEÇÃO -->
+  <section class="secao" data-secao="projecao" hidden>
+    <div class="barra-mes"><h1>Próximos 12 meses</h1></div>
+    <p class="dica">Soma do que está cadastrado. Parceladas (IPTU, IPVA) aparecem só nos meses das parcelas. Cadastre a renda como conta do tipo <b>receita</b> para ver o saldo.</p>
+    <div class="tabela-rolagem">
+      <table class="tabela" id="tabela-projecao">
+        <thead><tr><th>Mês</th><th class="num">Receitas</th><th class="num">Fixas</th><th class="num">Parceladas</th><th class="num">Únicas</th><th class="num">Total despesas</th><th class="num">Saldo</th><th>Peso</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 6. IMPORTAR LISTA -->
+  <section class="secao" data-secao="importar" hidden>
+    <div class="barra-mes"><h1>Importar lista</h1></div>
+    <p class="dica">Cole uma conta por linha, do jeito que você escreve: <code>Água 85</code>, <code>Caixa 440✅</code> (✅ = já paga), <code>IPTU 700(5 x)</code> (parcelado), <code>IPVA 2300(até 02/27)</code>. Confira a prévia antes de gravar.</p>
+    <div class="importar">
+      <label>Mês de início <input type="month" id="imp-mes"></label>
+      <textarea id="imp-texto" rows="12" placeholder="Condomínio 165&#10;Internet 109 ✅&#10;IPTU 700(5 x)"></textarea>
+      <div><button class="btn" type="button" id="imp-previa">Ver prévia</button></div>
+    </div>
+    <div id="imp-resultado"></div>
+  </section>
+
+  <!-- 7. DÉBITOS E BANCOS -->
+  <section class="secao" data-secao="debitos" hidden>
+    <div class="barra-mes"><h1>Débitos no CPF e contas de banco</h1></div>
+    <div class="grade-info">
+      <article class="info">
+        <h2>Dívidas e empréstimos no seu CPF</h2>
+        <p><b>Registrato (Banco Central), grátis.</b> Mostra empréstimos, financiamentos, cartões, contas abertas e chaves Pix em seu nome, em todos os bancos. Entra com a conta gov.br (nível prata ou ouro).</p>
+        <p><a href="https://www.gov.br/pt-br/servicos/obter-relatorio-do-sistema-de-informacoes-de-credito-scr" target="_blank" rel="noopener">Abrir o Registrato</a></p>
+        <p><b>Serasa, grátis.</b> Dívidas negativadas e acordos. Não tem API para pessoa física.</p>
+      </article>
+      <article class="info">
+        <h2>IPVA, multas e licenciamento</h2>
+        <p>No site da Secretaria da Fazenda ou do Detran do seu estado, pela placa e Renavam. Lá aparecem as opções de parcelamento do IPVA.</p>
+      </article>
+      <article class="info">
+        <h2>Ligar os bancos (Open Finance)</h2>
+        <p>Proposta, ainda não ligado: o <b>MeuPluggy</b> é gratuito e conecta seus bancos pelo Open Finance oficial. Depois, uma chave de desenvolvedor da Pluggy deixa este app ler saldos e lançamentos para marcar contas como pagas sozinho.</p>
+        <p class="dica">Só será ligado com a sua aprovação. Nenhuma senha de banco passa por aqui.</p>
+      </article>
+    </div>
+  </section>
+</div>
+
+<!-- 8. JANELA DA CONTA -->
+<dialog id="janela-conta" class="janela">
+  <form id="form-conta" method="dialog">
+    <h2 id="janela-titulo">Conta</h2>
+    <div class="campos">
+      <label>Tipo
+        <select name="tipo"><option value="despesa">Despesa (pagar)</option><option value="receita">Receita (renda)</option></select>
+      </label>
+      <label class="largo">Nome <input name="nome" maxlength="80" required></label>
+      <label>Categoria <input name="categoria" list="lista-categorias" maxlength="60"></label>
+      <label>Valor (R$) <input name="valor" type="number" step="0.01" min="0" required>
+        <small id="ajuda-valor">Valor de cada mês.</small></label>
+      <label>Recorrência
+        <select name="recorrencia">
+          <option value="mensal">Todo mês</option>
+          <option value="parcelada">Parcelada</option>
+          <option value="unica">Uma vez só</option>
+        </select>
+      </label>
+      <label data-so="parcelada">Parcelas <input name="parcelas" type="number" min="1" max="120" step="1"></label>
+      <label>Começa em <input name="mes_inicio" type="month" required></label>
+      <label data-so="mensal">Termina em (opcional) <input name="mes_fim" type="month"></label>
+      <label>Dia de vencimento <input name="dia_vencimento" type="number" min="1" max="31" step="1" placeholder="ex.: 10"></label>
+      <label>Instituição <input name="instituicao" list="lista-instituicoes" maxlength="60" placeholder="ex.: Caixa, Nubank, Sabesp"></label>
+      <label>Forma de pagamento
+        <input name="forma_pagamento" list="lista-formas" maxlength="60" placeholder="ex.: Boleto, Pix, Débito automático">
+      </label>
+      <label class="check"><input name="ativa" type="checkbox" checked> Ativa</label>
+      <label class="largo">Observação <textarea name="observacao" rows="2" maxlength="500"></textarea></label>
+    </div>
+    <p class="previa-parcela" id="previa-parcela"></p>
+    <p class="erro-form" role="alert"></p>
+    <div class="janela-acoes">
+      <button class="btn perigo" type="button" id="excluir-conta">Excluir</button>
+      <span class="espaco"></span>
+      <button class="btn" type="button" id="cancelar-conta">Cancelar</button>
+      <button class="btn primario" type="submit">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<datalist id="lista-categorias"></datalist>
+<datalist id="lista-instituicoes"></datalist>
+<datalist id="lista-formas">
+  <option value="Boleto"><option value="Pix"><option value="Débito automático"><option value="Cartão de crédito"><option value="Dinheiro"><option value="Transferência">
+</datalist>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="./js/contas.js"></script>
+</body>
+</html>
