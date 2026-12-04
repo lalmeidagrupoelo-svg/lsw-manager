@@ -9,8 +9,11 @@ let pronto = null;
 function abrir() {
   if (!process.env.DATABASE_URL) throw Object.assign(new Error('DATABASE_URL não configurada.'), { status: 500 });
   const local = /@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL);
+  // O TLS é configurado abaixo (certificado conferido); tira o sslmode da URL para o pg não avisar a cada conexão.
+  const url = new URL(process.env.DATABASE_URL);
+  url.searchParams.delete('sslmode');
   pool = new pg.Pool({
-    connectionString: process.env.DATABASE_URL,
+    connectionString: url.toString(),
     ssl: local ? false : { rejectUnauthorized: true },
     max: 2, idleTimeoutMillis: 10_000,
   });
