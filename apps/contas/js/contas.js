@@ -47,6 +47,7 @@ async function seguro(promessa) {
   try { return await promessa; }
   catch (e) {
     if (e instanceof ErroApi && e.status === 401) { mostrarEntrar(); toast('Sua sessão terminou. Entre de novo.', 'ruim'); }
+    else if (e instanceof ErroApi && e.status === 403 && /provisória/.test(e.message)) mostrarEntrar(true);
     else toast(e.message, 'ruim');
     throw e;
   }
@@ -63,13 +64,18 @@ const estado = {
 };
 
 /* ---------------- 2. entrar / sair ---------------- */
-function mostrarEntrar() {
-  estado.usuario = null;
+function mostrarEntrar(trocar = false) {
+  if (!trocar) estado.usuario = null;
   $('tela-app').hidden = true;
   $('tela-entrar').hidden = false;
+  $('form-trocar').hidden = !trocar;
+  $('form-entrar').hidden = trocar;
+  $('ir-primeiro').hidden = trocar;
+  $('form-primeiro').hidden = true;
 }
 async function mostrarApp(usuario) {
   estado.usuario = usuario;
+  if (usuario.trocar_senha) return mostrarEntrar(true);
   $('quem').textContent = usuario.nome;
   $('tela-entrar').hidden = true;
   $('tela-app').hidden = false;
@@ -83,6 +89,14 @@ $('form-entrar').addEventListener('submit', async ev => {
   const f = ev.currentTarget, d = new FormData(f);
   erroForm(f);
   try { const r = await api.entrar(d.get('email'), d.get('senha')); f.reset(); await mostrarApp(r.usuario); }
+  catch (e) { erroForm(f, e.message); }
+});
+$('form-trocar').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const f = ev.currentTarget, d = Object.fromEntries(new FormData(f));
+  erroForm(f);
+  if (d.nova !== d.repete) return erroForm(f, 'As duas senhas novas não são iguais.');
+  try { const r = await api.trocarSenha(d.atual, d.nova); f.reset(); await mostrarApp(r.usuario); toast('Senha trocada.', 'bom'); }
   catch (e) { erroForm(f, e.message); }
 });
 $('form-primeiro').addEventListener('submit', async ev => {

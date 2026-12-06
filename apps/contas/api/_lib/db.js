@@ -29,6 +29,7 @@ create table if not exists usuarios (
   criado_em timestamptz not null default now(),
   ultimo_acesso timestamptz
 );
+alter table usuarios add column if not exists trocar_senha boolean not null default false;
 create table if not exists tentativas_login (
   email text not null,
   em timestamptz not null default now()

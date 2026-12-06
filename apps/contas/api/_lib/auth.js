@@ -85,16 +85,17 @@ export function apagarSessao(req, res) {
 export async function usuarioDaSessao(req) {
   const d = lerToken(lerCookie(req, COOKIE));
   if (!d) return null;
-  const { rows } = await consulta('select id, email, nome from usuarios where id = $1', [d.u]);
+  const { rows } = await consulta('select id, email, nome, trocar_senha from usuarios where id = $1', [d.u]);
   const u = rows[0];
   if (!u || !emailsPermitidos().includes(u.email)) return null;
   return u;
 }
 
-/** Para as rotas de dados: devolve o usuário ou lança 401. */
+/** Para as rotas de dados: devolve o usuário ou lança 401 (sem sessão) / 403 (senha provisória ainda não trocada). */
 export async function exigirUsuario(req) {
   const u = await usuarioDaSessao(req);
   if (!u) throw Object.assign(new Error('Entre com seu usuário e senha.'), { status: 401 });
+  if (u.trocar_senha) throw Object.assign(new Error('Troque a senha provisória antes de continuar.'), { status: 403 });
   return u;
 }
 

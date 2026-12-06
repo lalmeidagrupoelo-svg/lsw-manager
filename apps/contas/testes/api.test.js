@@ -101,6 +101,20 @@ test('API de ponta a ponta', { skip: !URL_TESTE && 'sem TESTE_DATABASE_URL' }, a
   for (let i = 0; i < 8; i++) await pedir('z', 'POST', '/api/sessao', { email: '0525', senha: 'nao-e-essa' });
   assert.equal((await pedir('z', 'POST', '/api/sessao', { email: '0525', senha: 'senha-forte-1' })).status, 429);
 
+  // senha provisória: entra, mas só acessa os dados depois de trocar
+  const { gerarHash } = await import('../api/_lib/auth.js');
+  const pgc = new pg.Client({ connectionString: URL_TESTE }); await pgc.connect();
+  await pgc.query("update usuarios set senha_hash = $1, trocar_senha = true where email = '6114'", [gerarHash('provisoria-1')]);
+  await pgc.end();
+  process.env.CONTAS_USUARIOS_PERMITIDOS = '0525, 6114';
+  delete jar.ela;
+  const lp = await pedir('ela', 'POST', '/api/sessao', { email: '6114', senha: 'provisoria-1' });
+  assert.equal(lp.corpo.usuario.trocar_senha, true);
+  assert.equal((await pedir('ela', 'GET', '/api/contas')).status, 403);
+  assert.equal((await pedir('ela', 'POST', '/api/senha', { atual: 'errada', nova: 'nova-senha-1' })).status, 401);
+  assert.equal((await pedir('ela', 'POST', '/api/senha', { atual: 'provisoria-1', nova: 'nova-senha-1' })).status, 200);
+  assert.equal((await pedir('ela', 'GET', '/api/contas')).status, 200);
+
   // sair
   await pedir('ele', 'DELETE', '/api/sessao');
   assert.equal((await pedir('ele', 'GET', '/api/contas')).status, 401);

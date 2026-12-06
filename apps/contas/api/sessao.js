@@ -19,7 +19,7 @@ export default rota({
     const senha = String(b?.senha || '');
     if (!email || !senha) return erro(res, 400, 'Informe usuário e senha.');
     if (await bloqueado(email)) return erro(res, 429, 'Muitas tentativas. Espere 15 minutos.');
-    const { rows } = await consulta('select id, email, nome, senha_hash from usuarios where email = $1', [email]);
+    const { rows } = await consulta('select id, email, nome, senha_hash, trocar_senha from usuarios where email = $1', [email]);
     const u = rows[0];
     const ok = u && emailsPermitidos().includes(email) && conferirHash(senha, u.senha_hash);
     if (!ok) {
@@ -29,7 +29,7 @@ export default rota({
     await limparFalhas(email);
     await consulta('update usuarios set ultimo_acesso = now() where id = $1', [u.id]);
     gravarSessao(req, res, u.id);
-    json(res, 200, { usuario: { id: u.id, email: u.email, nome: u.nome } });
+    json(res, 200, { usuario: { id: u.id, email: u.email, nome: u.nome, trocar_senha: u.trocar_senha } });
   },
   async DELETE(req, res) {
     apagarSessao(req, res);

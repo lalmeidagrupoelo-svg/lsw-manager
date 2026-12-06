@@ -19,6 +19,7 @@ export const api = {
   entrar: (email, senha) => pedir('POST', 'sessao', { email, senha }),
   sair: () => pedir('DELETE', 'sessao'),
   primeiroAcesso: dados => pedir('POST', 'primeiro-acesso', dados),
+  trocarSenha: (atual, nova) => pedir('POST', 'senha', { atual, nova }),
   contas: () => pedir('GET', 'contas'),
   criarConta: c => pedir('POST', 'contas', c),
   salvarConta: (id, c) => pedir('PATCH', `contas?id=${id}`, c),

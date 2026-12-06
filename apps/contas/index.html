@@ -28,6 +28,14 @@
       <button class="btn primario" type="submit">Entrar</button>
       <p class="erro-form" role="alert"></p>
     </form>
+    <form id="form-trocar" hidden autocomplete="off">
+      <p class="dica"><b>Troque a senha provisória.</b> Escolha uma senha só sua (mínimo 8 caracteres).</p>
+      <label>Senha provisória <input type="password" name="atual" autocomplete="current-password" required></label>
+      <label>Nova senha <input type="password" name="nova" minlength="8" autocomplete="new-password" required></label>
+      <label>Repita a nova senha <input type="password" name="repete" minlength="8" autocomplete="new-password" required></label>
+      <button class="btn primario" type="submit">Trocar senha e entrar</button>
+      <p class="erro-form" role="alert"></p>
+    </form>
     <button class="link" type="button" id="ir-primeiro">Primeiro acesso? Criar minha senha</button>
     <form id="form-primeiro" hidden autocomplete="off">
       <p class="dica">Use o seu usuário e o código de convite que você recebeu.</p>
