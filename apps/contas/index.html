@@ -23,15 +23,15 @@
   <div class="cartao-entrar">
     <div class="marca"><i>$</i><div>Contas da casa<small>acesso restrito</small></div></div>
     <form id="form-entrar" autocomplete="on">
-      <label>E-mail <input type="email" name="email" autocomplete="username" required></label>
+      <label>Usuário <input type="text" name="email" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
       <label>Senha <input type="password" name="senha" autocomplete="current-password" required></label>
       <button class="btn primario" type="submit">Entrar</button>
       <p class="erro-form" role="alert"></p>
     </form>
     <button class="link" type="button" id="ir-primeiro">Primeiro acesso? Criar minha senha</button>
     <form id="form-primeiro" hidden autocomplete="off">
-      <p class="dica">Use o e-mail autorizado e o código de convite que você recebeu.</p>
-      <label>E-mail <input type="email" name="email" autocomplete="username" required></label>
+      <p class="dica">Use o seu usuário e o código de convite que você recebeu.</p>
+      <label>Usuário <input type="text" name="email" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
       <label>Seu nome <input type="text" name="nome" maxlength="60" required></label>
       <label>Nova senha (mín. 10 caracteres) <input type="password" name="senha" minlength="10" autocomplete="new-password" required></label>
       <label>Código de convite <input type="password" name="codigo" required></label>

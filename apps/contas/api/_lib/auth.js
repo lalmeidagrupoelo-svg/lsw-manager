@@ -1,9 +1,10 @@
 /* Login de duas pessoas (Leandro e esposa), sem serviço pago.
-   - Quem pode entrar: CONTAS_EMAILS_PERMITIDOS (e-mails separados por vírgula). Tirar um e-mail daí corta o acesso na hora.
-   - Primeiro acesso: e-mail permitido + CONTAS_CODIGO_CONVITE → cria a senha (mín. 10 caracteres).
+   - Quem pode entrar: CONTAS_USUARIOS_PERMITIDOS (usuários separados por vírgula, ex.: 0525,6114). Tirar um daí corta o acesso na hora.
+     (Por história, a coluna e o campo se chamam `email`, mas guardam o usuário.)
+   - Primeiro acesso: usuário permitido + CONTAS_CODIGO_CONVITE → cria a senha (mín. 10 caracteres).
    - Senha guardada só como "impressão digital" (scrypt com sal). Ninguém, nem o banco, vê a senha.
    - Sessão: cookie assinado com SESSAO_SEGREDO, HttpOnly (o JavaScript da página não lê), 30 dias.
-   - 8 senhas erradas em 15 minutos bloqueiam aquele e-mail por 15 minutos. */
+   - 8 senhas erradas em 15 minutos bloqueiam aquele usuário por 15 minutos. */
 import crypto from 'node:crypto';
 import { consulta } from './db.js';
 
@@ -12,7 +13,7 @@ const DURACAO_S = 30 * 24 * 3600;
 export const MAX_TENTATIVAS = 8;
 
 export function emailsPermitidos() {
-  return (process.env.CONTAS_EMAILS_PERMITIDOS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+  return (process.env.CONTAS_USUARIOS_PERMITIDOS || process.env.CONTAS_EMAILS_PERMITIDOS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
 }
 export const normalizarEmail = e => String(e || '').trim().toLowerCase();
 
@@ -80,7 +81,7 @@ export function apagarSessao(req, res) {
   res.setHeader('Set-Cookie', `${COOKIE}=; ${flags.join('; ')}`);
 }
 
-/** Usuário logado ou null. Confere também se o e-mail continua na lista de permitidos. */
+/** Usuário logado ou null. Confere também se o usuário continua na lista de permitidos. */
 export async function usuarioDaSessao(req) {
   const d = lerToken(lerCookie(req, COOKIE));
   if (!d) return null;
@@ -93,7 +94,7 @@ export async function usuarioDaSessao(req) {
 /** Para as rotas de dados: devolve o usuário ou lança 401. */
 export async function exigirUsuario(req) {
   const u = await usuarioDaSessao(req);
-  if (!u) throw Object.assign(new Error('Entre com seu e-mail e senha.'), { status: 401 });
+  if (!u) throw Object.assign(new Error('Entre com seu usuário e senha.'), { status: 401 });
   return u;
 }
 

@@ -6,8 +6,8 @@
 
 ## Regras próprias
 
-- **Nenhum dado financeiro real no código nem no GitHub.** Valores, contas e e-mails só no banco (Neon) e nas variáveis de ambiente da Vercel.
-- **Acesso restrito:** só os e-mails de `CONTAS_EMAILS_PERMITIDOS` entram. Toda rota de dados chama `exigirUsuario`.
+- **Nenhum dado financeiro real no código nem no GitHub.** Valores, contas e usuários só no banco (Neon) e nas variáveis de ambiente da Vercel.
+- **Acesso restrito:** só os usuários de `CONTAS_USUARIOS_PERMITIDOS` entram. Toda rota de dados chama `exigirUsuario`.
 - Nunca pedir nem mostrar valores de variáveis (só os nomes).
 
 ## Arquivos
@@ -46,7 +46,7 @@
 |---|---|
 | `DATABASE_URL` | Conexão do Neon (projeto próprio, não o da vitrine) |
 | `SESSAO_SEGREDO` | Texto aleatório de 32+ caracteres que assina o cookie. Trocar = desconecta todo mundo |
-| `CONTAS_EMAILS_PERMITIDOS` | E-mails que podem entrar, separados por vírgula. Tirar um corta o acesso na hora |
+| `CONTAS_USUARIOS_PERMITIDOS` | Usuários que podem entrar, separados por vírgula (o Leandro e a esposa). Tirar um corta o acesso na hora. A coluna `usuarios.email` guarda o usuário |
 | `PLUGGY_CLIENT_ID` / `PLUGGY_CLIENT_SECRET` | Opcional: aplicação de desenvolvimento da Pluggy que lê o MeuPluggy |
 | `CONTAS_CODIGO_CONVITE` | Código para criar a senha no primeiro acesso. Depois que os dois criarem, pode apagar (desliga o primeiro acesso) |
 
@@ -73,5 +73,6 @@ Add New → Project → `lsw-manager` → Root Directory `apps/contas` → prese
 
 ## Histórico
 
+- 06/12/2026 — Login por usuário (não e-mail), publicado em lsw-contas.vercel.app; os dois veem os mesmos dados.
 - 04/12/2026 — Bancos via MeuPluggy (saldos, lançamentos, sugestão de conta paga).
 - 04/12/2026 — v1: login de 2 pessoas, contas configuráveis, pago/pendente por mês, parcelas, projeção de 12 meses, importar lista colada, página de débitos no CPF.

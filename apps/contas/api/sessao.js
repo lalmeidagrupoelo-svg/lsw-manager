@@ -17,14 +17,14 @@ export default rota({
     const b = await corpo(req);
     const email = normalizarEmail(b?.email);
     const senha = String(b?.senha || '');
-    if (!email || !senha) return erro(res, 400, 'Informe e-mail e senha.');
+    if (!email || !senha) return erro(res, 400, 'Informe usuário e senha.');
     if (await bloqueado(email)) return erro(res, 429, 'Muitas tentativas. Espere 15 minutos.');
     const { rows } = await consulta('select id, email, nome, senha_hash from usuarios where email = $1', [email]);
     const u = rows[0];
     const ok = u && emailsPermitidos().includes(email) && conferirHash(senha, u.senha_hash);
     if (!ok) {
       await registrarFalha(email);
-      return erro(res, 401, 'E-mail ou senha não conferem.');
+      return erro(res, 401, 'Usuário ou senha não conferem.');
     }
     await limparFalhas(email);
     await consulta('update usuarios set ultimo_acesso = now() where id = $1', [u.id]);

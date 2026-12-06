@@ -11,7 +11,7 @@ test('API de ponta a ponta', { skip: !URL_TESTE && 'sem TESTE_DATABASE_URL' }, a
   Object.assign(process.env, {
     DATABASE_URL: URL_TESTE,
     SESSAO_SEGREDO: 'x'.repeat(40),
-    CONTAS_EMAILS_PERMITIDOS: 'ele@teste.local, ela@teste.local',
+    CONTAS_USUARIOS_PERMITIDOS: '0525, 6114',
     CONTAS_CODIGO_CONVITE: 'convite-teste',
   });
   const pg = (await import('pg')).default;
@@ -41,19 +41,19 @@ test('API de ponta a ponta', { skip: !URL_TESTE && 'sem TESTE_DATABASE_URL' }, a
 
   // primeiro acesso: e-mail fora da lista e código errado são recusados
   assert.equal((await pedir('x', 'POST', '/api/primeiro-acesso', { email: 'intruso@x.com', nome: 'I', senha: '1234567890', codigo: 'convite-teste' })).status, 403);
-  assert.equal((await pedir('x', 'POST', '/api/primeiro-acesso', { email: 'ele@teste.local', nome: 'Ele', senha: '1234567890', codigo: 'errado' })).status, 403);
-  assert.equal((await pedir('x', 'POST', '/api/primeiro-acesso', { email: 'ele@teste.local', nome: 'Ele', senha: 'curta', codigo: 'convite-teste' })).status, 400);
-  const pa = await pedir('ele', 'POST', '/api/primeiro-acesso', { email: 'ELE@teste.local', nome: 'Ele', senha: 'senha-forte-1', codigo: 'convite-teste' });
+  assert.equal((await pedir('x', 'POST', '/api/primeiro-acesso', { email: '0525', nome: 'Ele', senha: '1234567890', codigo: 'errado' })).status, 403);
+  assert.equal((await pedir('x', 'POST', '/api/primeiro-acesso', { email: '0525', nome: 'Ele', senha: 'curta', codigo: 'convite-teste' })).status, 400);
+  const pa = await pedir('ele', 'POST', '/api/primeiro-acesso', { email: '0525', nome: 'Ele', senha: 'senha-forte-1', codigo: 'convite-teste' });
   assert.equal(pa.status, 201);
   assert.match(pa.cookie, /HttpOnly/); assert.match(pa.cookie, /SameSite=Strict/);
   // não dá para "recriar" a senha de quem já tem
-  assert.equal((await pedir('x', 'POST', '/api/primeiro-acesso', { email: 'ele@teste.local', nome: 'X', senha: 'outra-senha-1', codigo: 'convite-teste' })).status, 409);
+  assert.equal((await pedir('x', 'POST', '/api/primeiro-acesso', { email: '0525', nome: 'X', senha: 'outra-senha-1', codigo: 'convite-teste' })).status, 409);
 
   // login dela
-  await pedir('ela', 'POST', '/api/primeiro-acesso', { email: 'ela@teste.local', nome: 'Ela', senha: 'senha-dela-12', codigo: 'convite-teste' });
+  await pedir('ela', 'POST', '/api/primeiro-acesso', { email: '6114', nome: 'Ela', senha: 'senha-dela-12', codigo: 'convite-teste' });
   delete jar.ela;
-  assert.equal((await pedir('ela', 'POST', '/api/sessao', { email: 'ela@teste.local', senha: 'errada-errada' })).status, 401);
-  assert.equal((await pedir('ela', 'POST', '/api/sessao', { email: 'ela@teste.local', senha: 'senha-dela-12' })).status, 200);
+  assert.equal((await pedir('ela', 'POST', '/api/sessao', { email: '6114', senha: 'errada-errada' })).status, 401);
+  assert.equal((await pedir('ela', 'POST', '/api/sessao', { email: '6114', senha: 'senha-dela-12' })).status, 200);
   assert.equal((await pedir('ela', 'GET', '/api/sessao')).corpo.usuario.nome, 'Ela');
 
   // cookie forjado não entra
@@ -93,13 +93,13 @@ test('API de ponta a ponta', { skip: !URL_TESTE && 'sem TESTE_DATABASE_URL' }, a
   assert.equal((await pedir('ele', 'GET', '/api/contas')).corpo.contas.length, 2);
 
   // tirar o e-mail da lista corta o acesso na hora
-  process.env.CONTAS_EMAILS_PERMITIDOS = 'ele@teste.local';
+  process.env.CONTAS_USUARIOS_PERMITIDOS = '0525';
   assert.equal((await pedir('ela', 'GET', '/api/contas')).status, 401);
-  process.env.CONTAS_EMAILS_PERMITIDOS = 'ele@teste.local, ela@teste.local';
+  process.env.CONTAS_USUARIOS_PERMITIDOS = '0525, 6114';
 
   // bloqueio após 8 senhas erradas
-  for (let i = 0; i < 8; i++) await pedir('z', 'POST', '/api/sessao', { email: 'ele@teste.local', senha: 'nao-e-essa' });
-  assert.equal((await pedir('z', 'POST', '/api/sessao', { email: 'ele@teste.local', senha: 'senha-forte-1' })).status, 429);
+  for (let i = 0; i < 8; i++) await pedir('z', 'POST', '/api/sessao', { email: '0525', senha: 'nao-e-essa' });
+  assert.equal((await pedir('z', 'POST', '/api/sessao', { email: '0525', senha: 'senha-forte-1' })).status, 429);
 
   // sair
   await pedir('ele', 'DELETE', '/api/sessao');
