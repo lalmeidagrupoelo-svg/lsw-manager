@@ -40,7 +40,22 @@ function aplicarPrefs(p = lerPrefs()) {
   raiz.style.setProperty('--escala-fonte', (0.9 + (nivel - 8) * 0.05).toFixed(2)); // nível 8 = 0,90
   $('tema').value = p.tema;
   $('fonte-n').textContent = nivel;
+  ajustarBarrasDoSistema();
 }
+
+/* Cor da barra do navegador/celular acompanha o tema escolhido. No app Android, o ícone da
+   bateria e do relógio também (claro sobre fundo escuro e vice-versa). */
+const escuroDoSistema = matchMedia('(prefers-color-scheme: dark)');
+function ajustarBarrasDoSistema() {
+  const t = document.documentElement.dataset.theme;
+  const escuro = t ? t === 'dark' : escuroDoSistema.matches;
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+    if (t) m.removeAttribute('media');
+    m.content = escuro ? '#111A2E' : '#FFFFFF';
+  });
+  window.Capacitor?.Plugins?.SystemBars?.setStyle?.({ style: escuro ? 'DARK' : 'LIGHT' }).catch?.(() => {});
+}
+escuroDoSistema.addEventListener('change', ajustarBarrasDoSistema);
 
 /** Erro de sessão vencida em qualquer chamada → volta para a tela de entrar. */
 async function seguro(promessa) {
@@ -137,7 +152,17 @@ function desenhar() {
   if (estado.aba === 'projecao') desenharProjecao();
   if (estado.aba === 'debitos') carregarBancos().catch(() => {});
 }
-document.querySelectorAll('.aba').forEach(b => b.addEventListener('click', () => { estado.aba = b.dataset.aba; desenhar(); }));
+document.querySelectorAll('.aba').forEach(b => b.addEventListener('click', () => {
+  estado.aba = b.dataset.aba; abrirMenuTopo(false); desenhar(); window.scrollTo({ top: 0 });
+}));
+
+/* No celular, tema, letra e Sair ficam num menu (⋮) para o topo ocupar uma linha só. */
+function abrirMenuTopo(abrir) {
+  $('menu-topo').setAttribute('aria-expanded', String(abrir));
+  document.querySelector('.topo').classList.toggle('menu-aberto', abrir);
+}
+$('menu-topo').addEventListener('click', () => abrirMenuTopo($('menu-topo').getAttribute('aria-expanded') !== 'true'));
+document.addEventListener('click', ev => { if (!ev.target.closest('.topo')) abrirMenuTopo(false); });
 
 /* ---------------- 4. aba Mês ---------------- */
 const SITUACAO = {
@@ -317,12 +342,12 @@ function desenharProjecao() {
   const maior = Math.max(1, ...linhas.map(l => l.despesas));
   $('tabela-projecao').querySelector('tbody').innerHTML = linhas.map(l => `
     <tr><td>${rotuloMes(l.ym)}</td>
-      <td class="num">${l.receitas ? R(l.receitas) : '—'}</td>
-      <td class="num">${R(l.fixas)}</td>
-      <td class="num">${l.parceladas ? R(l.parceladas) : '—'}</td>
-      <td class="num">${l.unicas ? R(l.unicas) : '—'}</td>
-      <td class="num"><b>${R(l.despesas)}</b></td>
-      <td class="num ${l.receitas && l.saldo < 0 ? 'neg' : ''}">${l.receitas ? R(l.saldo) : '—'}</td>
+      <td class="num${l.receitas ? '' : ' zero'}" data-r="Receitas">${l.receitas ? R(l.receitas) : '—'}</td>
+      <td class="num" data-r="Fixas">${R(l.fixas)}</td>
+      <td class="num${l.parceladas ? '' : ' zero'}" data-r="Parceladas">${l.parceladas ? R(l.parceladas) : '—'}</td>
+      <td class="num${l.unicas ? '' : ' zero'}" data-r="Únicas">${l.unicas ? R(l.unicas) : '—'}</td>
+      <td class="num" data-r="Despesas"><b>${R(l.despesas)}</b></td>
+      <td class="num saldo ${l.receitas ? '' : 'zero'} ${l.receitas && l.saldo < 0 ? 'neg' : ''}" data-r="Saldo">${l.receitas ? R(l.saldo) : '—'}</td>
       <td class="barra-celula"><span class="barra" style="width:${Math.round(l.despesas / maior * 100)}%"></span></td></tr>`).join('');
 }
 
@@ -371,7 +396,7 @@ async function carregarBancos() {
   $('form-banco').hidden = !b.configurado;
   $('bancos-lista').innerHTML = !b.configurado
     ? '<p class="aviso">Open Finance ainda não configurado: faltam as variáveis da Pluggy (passo 3).</p>'
-    : b.conexoes.map(c => `<article class="info">
+    : b.conexoes.map(c => `<article class="bloco">
         <h2>${esc(c.apelido || c.instituicao || 'Conexão')} <small class="mudo">${esc(c.instituicao || '')}</small></h2>
         ${c.erro ? `<p class="aviso">${esc(c.erro)}</p>` : `<p class="dica">Situação: ${esc(c.situacao || '')}${c.atualizado_em ? ` · atualizado ${esc(new Date(c.atualizado_em).toLocaleString('pt-BR'))}` : ''}</p>`}
         <table class="tabela"><tbody>${c.contas.map(a => `<tr><td>${esc(a.nome)}<small class="cat">${esc(a.tipo === 'CREDIT' ? 'cartão' : 'conta')} ${esc(a.numero || '')}</small></td>
@@ -384,7 +409,7 @@ async function carregarBancos() {
   const itens = itensDoMes(estado.contas, estado.pagamentos, estado.mes);
   const sug = new Map(sugerirPagamentos(itens, l.lancamentos).map(s => [s.lancamento.id, s]));
   const nomeConta = id => estado.contas.find(c => c.id === id)?.nome || '';
-  $('lanc-lista').innerHTML = l.lancamentos.length ? `<div class="tabela-rolagem"><table class="tabela">
+  $('lanc-lista').innerHTML = l.lancamentos.length ? `<div class="tabela-rolagem"><table class="tabela" id="tabela-lanc">
     <thead><tr><th>Data</th><th>Descrição</th><th>Conta</th><th class="num">Valor</th><th>Parece pagar</th></tr></thead>
     <tbody>${l.lancamentos.map(t => { const s = sug.get(t.id); return `<tr class="${s ? 'linha-sugestao' : ''}">
       <td class="mono">${esc(t.data.split('-').reverse().slice(0, 2).join('/'))}</td>
@@ -422,5 +447,15 @@ $('tema').addEventListener('change', e => salvarPref('tema', e.target.value));
 $('fonte-menos').addEventListener('click', () => salvarPref('fonte', Math.max(1, lerPrefs().fonte - 1)));
 $('fonte-mais').addEventListener('click', () => salvarPref('fonte', Math.min(15, lerPrefs().fonte + 1)));
 aplicarPrefs();
+
+/* App Android: o botão "voltar" do celular fecha a janela ou o menu, depois volta para Mês e,
+   só então, sai do app. No navegador comum isto não faz nada. */
+window.Capacitor?.Plugins?.App?.addListener?.('backButton', () => {
+  const janela = $('janela-conta');
+  if (janela.open) return janela.close();
+  if ($('menu-topo').getAttribute('aria-expanded') === 'true') return abrirMenuTopo(false);
+  if (!$('tela-app').hidden && estado.aba !== 'mes') { estado.aba = 'mes'; desenhar(); return; }
+  window.Capacitor.Plugins.App.exitApp();
+});
 
 api.sessao().then(r => (r.usuario ? mostrarApp(r.usuario) : mostrarEntrar())).catch(() => mostrarEntrar());

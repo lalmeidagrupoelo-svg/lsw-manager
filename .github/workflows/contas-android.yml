@@ -1,0 +1,83 @@
+# Gera o APK do app Android "Contas da casa" (apps/contas-android).
+# O app é uma janela própria que abre https://lsw-contas.vercel.app: telas, login e dados continuam
+# vindo do site. Por isso só é preciso gerar um APK novo quando mudar algo do app em si (nome, ícone, endereço).
+# Resultado: Releases do GitHub → "Contas da casa (Android)" → arquivo contas-da-casa.apk
+name: App Android (Contas da casa)
+
+on:
+  push:
+    paths:
+      - 'apps/contas-android/**'
+      - '.github/workflows/contas-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: contas-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    defaults:
+      run:
+        working-directory: apps/contas-android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/contas-android/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar dependências e copiar a configuração para o projeto Android
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: Chave de assinatura própria (opcional, se os segredos existirem)
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/contas.keystore"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/contas.keystore" >> "$GITHUB_ENV"
+
+      - name: Gerar o APK
+        working-directory: apps/contas-android/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/contas-da-casa.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contas-da-casa-apk
+          path: contas-da-casa.apk
+
+      - name: Publicar em Releases (link fixo para baixar no celular)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: contas-android-v${{ github.run_number }}
+          name: Contas da casa (Android) v1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: contas-da-casa.apk
+          body: |
+            App Android do Contas da casa. No celular: baixe **contas-da-casa.apk**, toque no arquivo e confirme a instalação.
+            Gerado a partir de ${{ github.ref_name }} (${{ github.sha }}).

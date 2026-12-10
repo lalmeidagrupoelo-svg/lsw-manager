@@ -1,0 +1,17 @@
+{
+  "name": "lsw-contas-android",
+  "private": true,
+  "description": "App Android do Contas da casa: abre https://lsw-contas.vercel.app numa janela própria, sem barra do navegador",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.1.1"
+  }
+}
