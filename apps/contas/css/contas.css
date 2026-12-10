@@ -58,7 +58,7 @@ input[type="checkbox"] { width: auto; accent-color: var(--accent); }
 #mes-titulo { text-transform: capitalize; min-width: 5.5em; text-align: center; }
 .filtro { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-13); color: var(--text-2); margin-left: auto; }
 
-.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .cartao { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; }
 .cartao span { font-size: var(--fs-12); color: var(--text-2); }
 .cartao b { font: 700 var(--fs-22) var(--f-titulo); }
@@ -96,7 +96,7 @@ input[type="checkbox"] { width: auto; accent-color: var(--accent); }
 .chip.bom { background: var(--ok-bg); color: var(--ok); }
 .chip.ruim { background: var(--bad-bg); color: var(--bad); }
 .chip.atencao { background: var(--warn-bg); color: var(--warn); }
-.chip.info { background: var(--info-bg); color: var(--info); }
+.chip.bloco { background: var(--info-bg); color: var(--info); }
 .chip.neutro { background: var(--surface-3); color: var(--muted); }
 
 /* ---------- importar ---------- */
@@ -105,16 +105,16 @@ input[type="checkbox"] { width: auto; accent-color: var(--accent); }
 .importar textarea { font-family: var(--f-mono); font-size: var(--fs-13); }
 
 /* ---------- débitos e bancos ---------- */
-.grade-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-.info { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
-.info h2 { margin: 0 0 8px; font: 700 var(--fs-16) var(--f-titulo); }
-.info p { margin: 0 0 8px; font-size: var(--fs-13); color: var(--text-2); }
+.grade-blocos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.bloco { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.bloco h2 { margin: 0 0 8px; font: 700 var(--fs-16) var(--f-titulo); }
+.bloco p { margin: 0 0 8px; font-size: var(--fs-13); color: var(--text-2); }
 
 .passos { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: var(--fs-13); color: var(--text-2); }
 .linha-form { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
 .linha-form input { flex: 1 1 220px; width: auto; }
 .subtitulo { font: 700 var(--fs-16) var(--f-titulo); margin: 18px 0 6px; }
-.info .tabela { margin: 8px 0; }
+.bloco .tabela { margin: 8px 0; }
 .tabela tr.linha-sugestao td { background: var(--ok-bg); }
 #bancos-passos { margin-bottom: 12px; }
 
@@ -136,18 +136,108 @@ input[type="checkbox"] { width: auto; accent-color: var(--accent); }
 .toast.ruim { background: var(--bad); color: var(--surface); }
 .toast.bom { background: var(--ok); color: var(--surface); }
 
-@media (max-width: 720px) {
-  .topo { gap: 8px; padding: 8px 10px; }
+/* ---------- ícones das abas e menu do topo (o menu só aparece no celular) ---------- */
+.aba svg, .menu-topo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.menu-topo svg circle { fill: currentColor; stroke: none; }
+.aba { display: inline-flex; align-items: center; gap: 6px; }
+.aba svg { display: none; }
+.aba-curto, .menu-topo { display: none; }
+
+/* Áreas seguras do celular (entalhe da câmera e barra de gestos). O app Android injeta
+   --safe-area-inset-*; no navegador vale o env() padrão. */
+:root {
+  --seg-topo: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --seg-baixo: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --seg-esq: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --seg-dir: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --altura-nav: 62px;
+}
+.topo { padding-top: calc(10px + var(--seg-topo)); padding-left: calc(16px + var(--seg-esq)); padding-right: calc(16px + var(--seg-dir)); }
+.entrar { padding-top: calc(20px + var(--seg-topo)); padding-bottom: calc(20px + var(--seg-baixo)); }
+
+/* Celular e toque: sem efeito de "passar o mouse" que fica preso depois do toque */
+@media (hover: none) {
+  .tabela tbody tr:hover, .tabela.clicavel tbody tr:hover { background: none; }
+  .tabela tbody tr:active { background: var(--surface-2); }
+  html { -webkit-tap-highlight-color: transparent; }
+}
+
+/* Tablet e janela média: abas numa segunda linha do topo, para não cortar nomes */
+@media (min-width: 721px) and (max-width: 1080px) {
+  .topo { row-gap: 8px; }
   .abas { order: 3; flex-basis: 100%; }
   .topo-acoes { margin-left: auto; }
-  .secao { padding: 12px 10px; }
+}
+
+/* =====================================================================
+   CELULAR (até 720px): cara de aplicativo
+   - topo numa linha só (marca + menu ⋮ com tema, letra e Sair)
+   - abas viram barra de navegação fixa embaixo, com ícone
+   - tabelas viram cartões; janela da conta ocupa a tela toda
+   ===================================================================== */
+@media (max-width: 720px) {
+  body { padding-bottom: calc(var(--altura-nav) + var(--seg-baixo)); overscroll-behavior-y: none; }
+  body:has(#tela-app[hidden]) { padding-bottom: 0; }
+
+  /* topo */
+  .topo { flex-wrap: nowrap; gap: 8px; padding: calc(8px + var(--seg-topo)) calc(12px + var(--seg-dir)) 8px calc(12px + var(--seg-esq)); }
+  .topo .marca { flex: 1; min-width: 0; }
+  .topo .marca > div { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu-topo { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border-radius: 12px; flex: none; }
+  .topo-acoes { display: none; position: absolute; top: 100%; right: calc(10px + var(--seg-dir)); margin-top: 6px; flex-direction: column; align-items: stretch; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; min-width: 220px; box-shadow: 0 12px 32px rgba(0, 0, 0, .28); }
+  .topo.menu-aberto .topo-acoes { display: flex; }
+  .topo-acoes select { width: 100%; padding: 10px; font-size: max(16px, var(--fs-14)); }
+  .fonte-nivel { justify-content: space-between; }
+  .fonte-nivel button { width: 48px; height: 42px; font-size: var(--fs-13); border-radius: 10px; }
+  .topo-acoes #sair { min-height: 44px; }
+
+  /* abas → barra de navegação embaixo */
+  .abas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; overflow: visible;
+    background: var(--surface); border-top: 1px solid var(--border); padding: 4px calc(4px + var(--seg-dir)) calc(4px + var(--seg-baixo)) calc(4px + var(--seg-esq)); }
+  .aba { flex-direction: column; justify-content: center; gap: 3px; min-height: calc(var(--altura-nav) - 8px); padding: 4px 2px; border-radius: 12px;
+    font-size: max(11px, var(--fs-11)); color: var(--muted); }
+  .aba svg { display: block; width: 22px; height: 22px; }
+  .aba-longo { display: none; }
+  .aba-curto { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .aba.on { box-shadow: none; background: none; color: var(--accent); }
+  .aba.on svg { background: var(--accent-soft); border-radius: 999px; width: 48px; height: 26px; padding: 2px 13px; }
+  .aba:hover { background: none; }
+
+  /* conteúdo */
+  .secao { padding: 14px calc(12px + var(--seg-dir)) 20px calc(12px + var(--seg-esq)); }
+  .barra-mes { gap: 8px; }
+  .barra-mes h1 { font-size: var(--fs-18); margin: 0; }
+  [data-secao="mes"] .barra-mes { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "ant titulo prox" "filtro filtro hoje"; align-items: center; }
+  #mes-ant { grid-area: ant; } #mes-prox { grid-area: prox; } #mes-titulo { grid-area: titulo; min-width: 0; }
+  [data-secao="mes"] #mes-hoje { grid-area: hoje; }
+  [data-secao="mes"] .filtro { grid-area: filtro; }
+  #mes-ant, #mes-prox { width: 44px; height: 44px; padding: 0; font-size: var(--fs-18); }
+  .filtro { margin-left: 0; min-height: 40px; }
+  .filtro input { width: 20px; height: 20px; }
+
+  .btn { min-height: 42px; padding: 9px 14px; border-radius: 10px; }
+  .btn.mini { min-height: 36px; padding: 6px 12px; }
+  input, select, textarea { font-size: max(16px, var(--fs-14)); padding: 10px 12px; border-radius: 10px; }
+  .valor-pago { font-size: max(16px, var(--fs-13)); }
+
+  .cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .cartoes .cartao:first-child { grid-column: 1 / -1; }
+  .cartao { padding: 10px 12px; border-radius: 14px; }
+  .cartao b { font-size: var(--fs-18); overflow-wrap: anywhere; }
+
+  .tabela-rolagem { border-radius: 14px; }
   .campos { grid-template-columns: 1fr; }
-  .filtro { margin-left: 0; }
-  .cartao b { font-size: var(--fs-18); }
-  /* Mês no celular: cada conta vira um cartão (nome e valor em cima, situação e botão embaixo) */
+  .cartao-entrar label, .campos label, .importar label { font-size: var(--fs-13); }
+  .dica { font-size: var(--fs-13); }
+
+  /* --- Mês: cada conta vira um cartão (nome e valor em cima, situação e botão embaixo) --- */
   #tabela-mes thead { display: none; }
-  #tabela-mes tr { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "venc conta prev" "venc onde pago" "venc sit acao"; gap: 2px 10px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-  #tabela-mes td { border: 0; padding: 0; }
+  #tabela-mes tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "venc conta prev" "venc onde pago" "venc sit acao"; gap: 4px 10px; padding: 12px; border-bottom: 1px solid var(--border); }
+  #tabela-mes tr:last-child { border-bottom: 0; }
+  #tabela-mes tr.linha-receita { background: var(--info-bg); }
+  #tabela-mes tr.linha-receita td { background: none; }
+  #tabela-mes td { border: 0; padding: 0; min-width: 0; }
   #tabela-mes td:nth-child(1) { grid-area: venc; align-self: start; padding-top: 2px; }
   #tabela-mes td:nth-child(2) { grid-area: conta; }
   #tabela-mes td:nth-child(3) { grid-area: onde; font-size: var(--fs-12); color: var(--muted); }
@@ -155,5 +245,64 @@ input[type="checkbox"] { width: auto; accent-color: var(--accent); }
   #tabela-mes td:nth-child(5) { grid-area: pago; }
   #tabela-mes td:nth-child(6) { grid-area: sit; align-self: center; }
   #tabela-mes td:nth-child(7) { grid-area: acao; }
+  #tabela-mes td:empty { display: none; }
   #tabela-mes .cat { display: inline; margin-left: 6px; }
+  #tabela-mes .link-conta { font-size: var(--fs-15); }
+
+  /* --- Contas: cartão com nome e valor em cima, detalhes em linhas pequenas --- */
+  #tabela-contas thead, #tabela-projecao thead, #tabela-lanc thead { display: none; }
+  #tabela-contas tr, #tabela-projecao tr, #tabela-lanc tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 12px; border-bottom: 1px solid var(--border); }
+  #tabela-contas tr:last-child, #tabela-projecao tr:last-child, #tabela-lanc tr:last-child { border-bottom: 0; }
+  #tabela-contas td, #tabela-projecao td, #tabela-lanc td { border: 0; padding: 0; min-width: 0; }
+  #tabela-contas tr.linha-receita { background: var(--info-bg); }
+  #tabela-contas tr.linha-receita td { background: none; }
+  #tabela-contas td:nth-child(1) { flex: 1 1 60%; font-size: var(--fs-15); }
+  #tabela-contas td:nth-child(3) { font-weight: 600; }
+  #tabela-contas td:nth-child(3) .cat { display: inline; margin-left: 4px; }
+  #tabela-contas td:nth-child(4) { order: 5; flex-basis: 100%; font-size: var(--fs-12); color: var(--text-2); }
+  #tabela-contas td:nth-child(2) { order: 6; }
+  #tabela-contas td:nth-child(n+5):nth-child(-n+7) { order: 7; }
+  #tabela-contas td:nth-child(2), #tabela-contas td:nth-child(n+5):nth-child(-n+7) { font-size: var(--fs-12); color: var(--text-2); background: var(--surface-3); border-radius: 999px; padding: 2px 9px; }
+  #tabela-contas td:nth-child(2):empty { display: none; }
+  #tabela-contas td:nth-child(8) { display: none; }
+  #tabela-contas td.vazio { flex-basis: 100%; }
+
+  /* --- Próximos meses: mês e total em cima, barra, e os detalhes com rótulo --- */
+  #tabela-projecao td:nth-child(1) { flex: 1; font-weight: 600; text-transform: capitalize; font-size: var(--fs-15); }
+  #tabela-projecao td:nth-child(6)::before { display: none; }
+  #tabela-projecao td.barra-celula { order: 1; flex-basis: 100%; width: auto; min-width: 0; }
+  #tabela-projecao td[data-r]:not(:nth-child(6)) { order: 2; font-size: var(--fs-12); color: var(--text-2); }
+  #tabela-projecao td[data-r]:not(:nth-child(6))::before { content: attr(data-r) " "; font-family: var(--f-texto); color: var(--muted); }
+  #tabela-projecao td.zero { display: none; }
+  #tabela-projecao td.saldo { color: var(--text); font-weight: 600; }
+  #tabela-projecao td.neg { color: var(--bad); }
+
+  /* --- Lançamentos dos bancos --- */
+  #tabela-lanc td:nth-child(2) { flex: 1 1 60%; }
+  #tabela-lanc td:nth-child(3) { order: 3; font-size: var(--fs-12); color: var(--muted); }
+  #tabela-lanc td:nth-child(5) { order: 4; flex-basis: 100%; }
+  #tabela-lanc td:nth-child(5):empty { display: none; }
+  #tabela-lanc td:nth-child(5) .btn { margin-top: 6px; }
+
+  .grade-blocos { grid-template-columns: 1fr; }
+  .bloco { border-radius: 14px; }
+  .linha-form input { flex-basis: 100%; }
+  .linha-form .btn { width: 100%; }
+  .importar label { max-width: none; }
+  #imp-previa { width: 100%; }
+
+  /* --- janela da conta: tela cheia, botões fixos embaixo --- */
+  .janela { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  .janela form { min-height: 100%; padding: calc(14px + var(--seg-topo)) calc(16px + var(--seg-dir)) 0 calc(16px + var(--seg-esq)); align-content: start; }
+  .janela-acoes { position: sticky; bottom: 0; margin: 0 -16px; padding: 12px 16px calc(12px + var(--seg-baixo)); background: var(--surface); border-top: 1px solid var(--border); }
+  .janela-acoes .btn { flex: 1; }
+  .janela-acoes .espaco { display: none; }
+
+  .toast { bottom: calc(var(--altura-nav) + var(--seg-baixo) + 12px); max-width: calc(100vw - 24px); white-space: normal; text-align: center; }
+}
+
+/* Celular bem estreito (até 360px): cartões de resumo numa coluna só */
+@media (max-width: 340px) {
+  .cartoes { grid-template-columns: 1fr; }
+  .aba-curto { font-size: 10px; }
 }
